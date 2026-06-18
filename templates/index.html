@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Track Google Cloud BigQuery release notes and instantly share updates to X (formerly Twitter) with a premium custom composer.">
+    <title>BigQuery Release Notes Hub</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    
+    <!-- Lucide Icons (CDN) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        
+        <!-- Header / Navigation -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i data-lucide="database" class="icon-primary"></i>
+                    <i data-lucide="zap" class="icon-secondary"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery</h1>
+                    <span>Release Notes Hub</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <div id="sync-status" class="sync-status">
+                    <span class="status-indicator live"></span>
+                    <span id="sync-status-text">Checking for updates...</span>
+                </div>
+                
+                <button id="btn-refresh" class="btn btn-primary btn-refresh" title="Refresh Release Notes">
+                    <i data-lucide="rotate-cw" id="spinner"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats Dashboard -->
+        <section class="stats-dashboard">
+            <div class="stat-card" data-filter="all">
+                <div class="stat-icon-wrapper color-all">
+                    <i data-lucide="layers"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Total Updates</span>
+                    <h3 id="stat-total">-</h3>
+                </div>
+            </div>
+            <div class="stat-card" data-filter="Feature">
+                <div class="stat-icon-wrapper color-feature">
+                    <i data-lucide="sparkles"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Features</span>
+                    <h3 id="stat-features">-</h3>
+                </div>
+            </div>
+            <div class="stat-card" data-filter="Announcement">
+                <div class="stat-icon-wrapper color-announcement">
+                    <i data-lucide="megaphone"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Announcements</span>
+                    <h3 id="stat-announcements">-</h3>
+                </div>
+            </div>
+            <div class="stat-card" data-filter="Issue">
+                <div class="stat-icon-wrapper color-issue">
+                    <i data-lucide="alert-circle"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Issues & Deprecations</span>
+                    <h3 id="stat-issues">-</h3>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filters & Search Toolbar -->
+        <section class="toolbar">
+            <div class="search-wrapper">
+                <i data-lucide="search" class="search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search release notes by keyword (e.g., Gemini, embeddings, tables)..." autocomplete="off">
+                <button id="search-clear" class="search-clear-btn" style="display: none;">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="filter-controls">
+                <div class="filter-group select-wrapper">
+                    <label for="category-filter"><i data-lucide="filter" class="inline-icon"></i> Type:</label>
+                    <select id="category-filter">
+                        <option value="all">All Types</option>
+                        <!-- Dynamically populated -->
+                    </select>
+                </div>
+                
+                <div class="filter-group select-wrapper">
+                    <label for="sort-filter"><i data-lucide="arrow-up-down" class="inline-icon"></i> Sort:</label>
+                    <select id="sort-filter">
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Loading Skeleton -->
+            <div id="loading-container" class="loading-container">
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-container" class="error-container" style="display: none;">
+                <div class="error-card">
+                    <i data-lucide="wifi-off" class="error-icon"></i>
+                    <h2>Failed to load release notes</h2>
+                    <p id="error-message">Unknown error occurred while fetching details.</p>
+                    <button id="btn-error-retry" class="btn btn-secondary">
+                        <i data-lucide="refresh-cw"></i> Retry Connection
+                    </button>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-container" class="empty-container" style="display: none;">
+                <div class="empty-card">
+                    <i data-lucide="search-code" class="empty-icon"></i>
+                    <h2>No matching updates found</h2>
+                    <p>Try refining your search terms or checking a different category.</p>
+                    <button id="btn-clear-filters" class="btn btn-link">Clear all search and filters</button>
+                </div>
+            </div>
+
+            <!-- Feed Grid -->
+            <div id="feed-grid" class="feed-grid">
+                <!-- Dynamically populated cards -->
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>BigQuery Release Notes Hub &bull; Powered by Flask &amp; Atom Feeds &bull; Created for quick sharing on X</p>
+        </footer>
+
+        <!-- Tweet Preview & Composer Modal -->
+        <div id="tweet-modal" class="modal-overlay" style="display: none;">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <div class="modal-header-title">
+                        <i data-lucide="twitter" class="tweet-icon"></i>
+                        <h2>Compose Tweet</h2>
+                    </div>
+                    <button id="btn-close-modal" class="btn-close" aria-label="Close modal">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                
+                <div class="modal-body">
+                    <div class="composer-container">
+                        <!-- Left Panel: Textarea Editor & Shortcuts -->
+                        <div class="editor-panel">
+                            <label for="tweet-textarea" class="field-label">Draft your update post</label>
+                            <textarea id="tweet-textarea" placeholder="What's happening in BigQuery?"></textarea>
+                            
+                            <div class="character-counter-row">
+                                <span class="char-count-text"><span id="char-count">0</span> / 280 characters</span>
+                                <div class="char-progress-bar">
+                                    <div id="char-progress" class="char-progress"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="hashtag-section">
+                                <span class="tag-title">Click to add popular tags:</span>
+                                <div class="tag-pills">
+                                    <button class="tag-pill" data-tag="#BigQuery">#BigQuery</button>
+                                    <button class="tag-pill" data-tag="#GoogleCloud">#GoogleCloud</button>
+                                    <button class="tag-pill" data-tag="#GCP">#GCP</button>
+                                    <button class="tag-pill" data-tag="#DataEngineering">#DataEng</button>
+                                    <button class="tag-pill" data-tag="#GenerativeAI">#GenAI</button>
+                                    <button class="tag-pill" data-tag="#Database">#Database</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Panel: Live Mock Tweet Preview (Wows the user!) -->
+                        <div class="preview-panel">
+                            <span class="field-label">Live Preview on X</span>
+                            <div class="mock-tweet-card">
+                                <div class="mock-tweet-header">
+                                    <div class="mock-avatar">BQ</div>
+                                    <div class="mock-user-info">
+                                        <div class="mock-display-name">
+                                            <strong>Cloud Analyst</strong> 
+                                            <i data-lucide="badge-check" class="verify-badge"></i>
+                                        </div>
+                                        <span class="mock-handle">@DataCloudNews</span>
+                                    </div>
+                                    <i data-lucide="more-horizontal" class="mock-more-icon"></i>
+                                </div>
+                                <div class="mock-tweet-body">
+                                    <p id="mock-tweet-text">Compose your tweet to see live preview here...</p>
+                                </div>
+                                <div class="mock-tweet-footer">
+                                    <span><i data-lucide="message-circle"></i> 0</span>
+                                    <span><i data-lucide="repeat"></i> 0</span>
+                                    <span><i data-lucide="heart"></i> 0</span>
+                                    <span><i data-lucide="bar-chart-2"></i> 0</span>
+                                    <span><i data-lucide="share"></i></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button id="btn-cancel-tweet" class="btn btn-secondary">Cancel</button>
+                    <button id="btn-post-tweet" class="btn btn-twitter">
+                        <i data-lucide="external-link"></i> Post to X
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating Multi-select Action Bar -->
+        <div id="floating-actions" class="floating-actions" style="display: none;">
+            <div class="floating-actions-content">
+                <div class="selection-info">
+                    <span class="selection-count"><span id="selected-count">0</span> updates selected</span>
+                </div>
+                <div class="floating-buttons">
+                    <button id="btn-clear-selection" class="btn btn-link-light">Clear</button>
+                    <button id="btn-tweet-selected" class="btn btn-primary">
+                        <i data-lucide="twitter"></i> Tweet Selected Updates
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notifications Container -->
+        <div id="toast-container" class="toast-container"></div>
+
+    </div>
+
+    <!-- Application JavaScript -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
